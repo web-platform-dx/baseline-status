@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   publish:
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -73,6 +74,11 @@ jobs:
           fi
           tarball="${tarballs[0]}"
           tar_entries="$(tar -tzf "${tarball}")"
+          if ! printf '%s\n' "${tar_entries}" | grep -Fxq 'package/baseline-status.min.js'; then
+            echo "::error::Expected built bundle package/baseline-status.min.js in tarball: ${tarball}"
+            printf '%s\n' "${tar_entries}"
+            exit 1
+          fi
           if printf '%s\n' "${tar_entries}" | grep -Eq '(^|/)(gha-creds-[^/]*\.json|\.npmrc|manifest\.json)$'; then
             echo "::error::Refusing to publish tarball containing credentials or manifest metadata: ${tarball}"
             printf '%s\n' "${tar_entries}"
