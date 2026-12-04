@@ -240,7 +240,7 @@ export class BaselineStatus extends LitElement {
         return undefined;
       }
       const url = API_ENDPOINT + featureId;
-      const response = await fetch(url, { signal, cache: 'force-cache' });
+      const response = await fetch(url, { signal });
       if (!response.ok) {
         throw new Error(response.status);
       }
