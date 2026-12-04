@@ -103,6 +103,31 @@ describe('Baseline-status', () => {
     assert.equal(requests.length, 2);
   })
 
+  it('uses default HTTP cache semantics when fetching feature data', async () => {
+    const fetchCalls = [];
+    window.fetch = async (url, options) => {
+      fetchCalls.push({ url, options });
+      return {
+        ok: true,
+        status: 200,
+        json: () => ({
+          "name": "margin-trim",
+          "baseline": {
+            "status": "limited",
+          },
+          "browser_implementations": {}
+        })
+      }
+    }
+
+    await fixture(html`<baseline-status feature-id="margin-trim"></baseline-status>`);
+    await waitUntil(() => fetchCalls.length === 1, 'should fetch feature data once');
+
+    assert.equal(fetchCalls[0].url, 'https://api.webstatus.dev/v1/features/margin-trim');
+    assert.isUndefined(fetchCalls[0].options?.cache);
+    assert.instanceOf(fetchCalls[0].options?.signal, AbortSignal);
+  })
+
   it('renders baseline-low widget for an existing feature', async () => {
     window.fetch = async () => {
       return {
